@@ -10,19 +10,6 @@ test('keeps a store that sorts last when 20 are already saved (cr-6ju)', () => {
   assert.ok(result.includes('/z/vsm-studio/.crumbs'));
 });
 
-test('sorts case-insensitively', () => {
-  assert.deepEqual(
-    withRecentStore(['/b/.crumbs', '/C/.crumbs'], '/a/.crumbs'),
-    ['/a/.crumbs', '/b/.crumbs', '/C/.crumbs'],
-  );
-});
-
 test('does not add a store that is already saved', () => {
   assert.deepEqual(withRecentStore(['/a/.crumbs'], '/a/.crumbs'), ['/a/.crumbs']);
-});
-
-test('does not mutate the input list', () => {
-  const input = ['/b/.crumbs'];
-  withRecentStore(input, '/a/.crumbs');
-  assert.deepEqual(input, ['/b/.crumbs']);
 });

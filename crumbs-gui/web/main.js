@@ -2062,10 +2062,7 @@ function getRecentStores() {
 }
 
 function addRecentStore(path) {
-  const stores = getRecentStores();
-  if (!stores.includes(path)) {
-    localStorage.setItem('crumbs_recent_stores', JSON.stringify(withRecentStore(stores, path)));
-  }
+  localStorage.setItem('crumbs_recent_stores', JSON.stringify(withRecentStore(getRecentStores(), path)));
 }
 
 function removeRecentStore(path) {
