@@ -11,6 +11,7 @@ import { syntaxHighlighting, defaultHighlightStyle, HighlightStyle } from './cod
 import { tags } from './codemirror.bundle.js';
 import { markdown } from './codemirror.bundle.js';
 import { localDateISO } from './date.js';
+import { withRecentStore } from './stores.js';
 
 const headingHighlight = HighlightStyle.define([
   { tag: tags.heading,  textDecoration: 'none', fontWeight: 'bold' },
@@ -2061,13 +2062,7 @@ function getRecentStores() {
 }
 
 function addRecentStore(path) {
-  let stores = getRecentStores();
-  if (!stores.includes(path)) {
-    stores.push(path);
-    stores.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
-    if (stores.length > 20) stores = stores.slice(0, 20);
-    localStorage.setItem('crumbs_recent_stores', JSON.stringify(stores));
-  }
+  localStorage.setItem('crumbs_recent_stores', JSON.stringify(withRecentStore(getRecentStores(), path)));
 }
 
 function removeRecentStore(path) {
