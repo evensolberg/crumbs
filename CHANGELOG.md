@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.26.1] - 2026-12-20
+
+### Fix
+
+- GUI: keep new stores in the sidebar past 20
+
+  The sidebar kept at most 20 stores, sorted by path, so once 20 were
+  saved a newly added store that sorted last was dropped immediately
+  and never appeared. The list is now uncapped; remove stores you no
+  longer want with the sidebar's remove button.
+
 ## [0.26.0] - 2026-11-14
 
 ### Chore
