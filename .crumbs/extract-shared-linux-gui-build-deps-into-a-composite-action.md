@@ -1,7 +1,7 @@
 ---
 id: cr-o2e
 title: Extract shared Linux GUI build deps into a composite action
-status: in_progress
+status: closed
 type: task
 priority: 2
 tags:
@@ -9,6 +9,7 @@ tags:
 - mergify
 created: 2026-07-09
 updated: 2026-12-21
+closed_reason: Linux GUI deps in .github/actions/install-gui-linux-deps, used by both workflows
 phase: ''
 ---
 
@@ -19,3 +20,5 @@ Simplify pass on PR #70 flagged that ci.yml and release.yml both independently d
 [start] 2026-12-21 08:15:37  On chore/ci-linux-gui-env
 
 [2026-12-21] Plan: composite action .github/actions/install-gui-linux-deps; ci.yml and release.yml call it. Bundled with cr-uuz (pin all ubuntu runners to ubuntu-26.04, what ubuntu-latest resolves to today) and cr-iiw (nextest crumbs-gui in CI).
+
+[stop]  2026-12-21 08:30:21  14m 44s
