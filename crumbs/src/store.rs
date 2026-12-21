@@ -5,6 +5,17 @@ use anyhow::{Context, Result, anyhow};
 use slugify::slugify;
 
 use crate::item::Item;
+use crate::store_config::CONFIG_FILE;
+
+const INDEX_FILE: &str = "index.csv";
+
+/// Whether `dir` is itself a crumbs store, judged by its marker files
+/// (`index.csv` or `crumbs.toml`). `config.toml` is not a marker: it is
+/// common in non-crumbs projects.
+#[must_use]
+pub fn is_store_dir(dir: &Path) -> bool {
+    dir.join(INDEX_FILE).is_file() || dir.join(CONFIG_FILE).is_file()
+}
 
 /// Atomically overwrite `path` with `content`.
 ///
@@ -250,8 +261,9 @@ pub fn load_all(dir: &Path) -> Result<Vec<(PathBuf, Item)>> {
 /// Returns an error if items cannot be loaded or the CSV index cannot be written.
 pub fn reindex(dir: &Path) -> Result<()> {
     let items = load_all(dir)?;
-    let index_path = dir.join("index.csv");
-    let mut wtr = csv::Writer::from_path(&index_path).context("open index.csv")?;
+    let index_path = dir.join(INDEX_FILE);
+    let mut wtr =
+        csv::Writer::from_path(&index_path).with_context(|| format!("open {INDEX_FILE}"))?;
     wtr.write_record([
         "id",
         "title",
@@ -325,6 +337,34 @@ mod tests {
 
     use super::*;
     use crate::item::{Item, ItemType, Status};
+
+    #[test]
+    fn is_store_dir_detects_index_csv() {
+        let dir = tempdir().unwrap();
+        std::fs::write(dir.path().join("index.csv"), "").unwrap();
+        assert!(is_store_dir(dir.path()));
+    }
+
+    #[test]
+    fn is_store_dir_detects_crumbs_toml() {
+        let dir = tempdir().unwrap();
+        std::fs::write(dir.path().join("crumbs.toml"), "prefix = \"cr\"\n").unwrap();
+        assert!(is_store_dir(dir.path()));
+    }
+
+    #[test]
+    fn is_store_dir_rejects_empty_dir() {
+        let dir = tempdir().unwrap();
+        assert!(!is_store_dir(dir.path()));
+    }
+
+    #[test]
+    fn is_store_dir_ignores_config_toml() {
+        // `config.toml` is common in non-crumbs projects, so it is no marker.
+        let dir = tempdir().unwrap();
+        std::fs::write(dir.path().join("config.toml"), "prefix = \"cr\"\n").unwrap();
+        assert!(!is_store_dir(dir.path()));
+    }
 
     fn sample_item(id: &str, title: &str) -> Item {
         Item {

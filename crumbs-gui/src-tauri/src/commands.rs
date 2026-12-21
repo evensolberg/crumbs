@@ -10,15 +10,6 @@ use crumbs::{
     store, store_config,
 };
 
-/// Returns `true` when `p` directly contains one of the crumbs store marker
-/// files. Used by both [`to_path`] and [`has_store`] to avoid duplicating
-/// the marker-file list.
-///
-/// `config.toml` is not a marker: it is common in non-crumbs projects.
-fn has_marker_files(p: &std::path::Path) -> bool {
-    p.join("index.csv").is_file() || p.join("crumbs.toml").is_file()
-}
-
 /// Convert a GUI store path string to a `PathBuf` pointing at the actual store directory.
 ///
 /// Resolution order (first match wins):
@@ -79,7 +70,7 @@ fn to_path(dir: &str) -> PathBuf {
     }
     // Flat store: marker files live directly in the directory (e.g. a non-project
     // store initialized outside a `.crumbs/` subdirectory).
-    if has_marker_files(&p) {
+    if store::is_store_dir(&p) {
         return p;
     }
     // Stale entry or user-supplied project root — append `.crumbs` so that
@@ -351,7 +342,7 @@ pub fn close_item(dir: String, id: String, reason: String) -> Result<(), String>
 #[tauri::command]
 pub fn has_store(dir: String) -> bool {
     let p = PathBuf::from(&dir);
-    has_marker_files(&p) || p.join(".crumbs").is_dir()
+    store::is_store_dir(&p) || p.join(".crumbs").is_dir()
 }
 
 /// Initialize a .crumbs store in the given directory with a derived prefix.

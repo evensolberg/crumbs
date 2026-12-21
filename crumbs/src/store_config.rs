@@ -3,7 +3,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-const CONFIG_FILE: &str = "crumbs.toml";
+pub(crate) const CONFIG_FILE: &str = "crumbs.toml";
 const DEFAULT_PREFIX: &str = "cr";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,7 +35,7 @@ pub fn load(dir: &Path) -> StoreConfig {
 pub fn save(dir: &Path, cfg: &StoreConfig) -> Result<()> {
     let path = dir.join(CONFIG_FILE);
     let raw = toml::to_string(cfg).context("serialize config")?;
-    std::fs::write(path, raw).context("write crumbs.toml")?;
+    std::fs::write(path, raw).with_context(|| format!("write {CONFIG_FILE}"))?;
     Ok(())
 }
 
