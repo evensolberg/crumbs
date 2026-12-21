@@ -19,7 +19,7 @@ use crumbs::{
 /// 4. `== global_dir()` → used as-is (recognized even when the dir is empty/uninitialized)
 /// 5. Contains a `.crumbs/` subdirectory → return `<dir>/.crumbs` (preferred over flat
 ///    marker files; self-heals projects where the old GUI bug wrote files into the root)
-/// 6. Contains marker files (`index.csv`, `crumbs.toml`) directly →
+/// 6. Is itself a store per [`store::is_store_dir`] →
 ///    used as-is (flat store, e.g. a non-project store initialized outside `.crumbs/`)
 /// 7. Everything else → `.crumbs` appended (stale `localStorage` entry or bare project root)
 ///
@@ -334,11 +334,8 @@ pub fn close_item(dir: String, id: String, reason: String) -> Result<(), String>
 
 /// Check whether a directory has an existing .crumbs store.
 /// Returns true if:
-///   - the path itself is a store (contains index.csv or crumbs.toml), OR
+///   - the path itself is a store ([`store::is_store_dir`]), OR
 ///   - the path contains a .crumbs/ subdirectory (project store)
-///
-/// `crumbs.toml` is checked as well as `index.csv` so that a freshly
-/// initialised store with no items yet is still recognised.
 #[tauri::command]
 pub fn has_store(dir: String) -> bool {
     let p = PathBuf::from(&dir);
@@ -532,16 +529,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn to_path_dir_with_crumbs_toml_returned_unchanged() {
-        let dir = tempdir().unwrap();
-        std::fs::write(dir.path().join("crumbs.toml"), "prefix = \"cr\"\n").unwrap();
-        assert_eq!(
-            to_path(dir.path().to_str().unwrap()),
-            dir.path().to_path_buf()
-        );
-    }
-
     /// A project's own `config.toml` (Hugo, many Rust tools) must not make its
     /// root look like a flat store.
     #[test]
@@ -611,20 +598,6 @@ mod tests {
         let dir = tempdir().unwrap();
         std::fs::write(dir.path().join("index.csv"), "").unwrap();
         assert!(has_store(dir.path().to_str().unwrap().to_string()));
-    }
-
-    #[test]
-    fn has_store_detects_crumbs_toml() {
-        let dir = tempdir().unwrap();
-        std::fs::write(dir.path().join("crumbs.toml"), "prefix = \"cr\"\n").unwrap();
-        assert!(has_store(dir.path().to_str().unwrap().to_string()));
-    }
-
-    #[test]
-    fn has_store_ignores_unrelated_config_toml() {
-        let dir = tempdir().unwrap();
-        std::fs::write(dir.path().join("config.toml"), "baseURL = \"/\"\n").unwrap();
-        assert!(!has_store(dir.path().to_str().unwrap().to_string()));
     }
 
     #[test]

@@ -9,9 +9,12 @@ use crate::store_config::CONFIG_FILE;
 
 const INDEX_FILE: &str = "index.csv";
 
-/// Whether `dir` is itself a crumbs store, judged by its marker files
-/// (`index.csv` or `crumbs.toml`). `config.toml` is not a marker: it is
-/// common in non-crumbs projects.
+/// Whether `dir` is itself a crumbs store.
+///
+/// A store has `index.csv` or `crumbs.toml` directly inside it.
+/// `crumbs.toml` counts so that a freshly initialised store with no items
+/// yet is still recognised. `config.toml` is not a marker: it is common in
+/// non-crumbs projects.
 #[must_use]
 pub fn is_store_dir(dir: &Path) -> bool {
     dir.join(INDEX_FILE).is_file() || dir.join(CONFIG_FILE).is_file()

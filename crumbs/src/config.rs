@@ -32,8 +32,8 @@ fn find_crumbs_in_ancestors(start: &std::path::Path) -> Option<PathBuf> {
 #[must_use]
 pub fn resolve_dir(dir: Option<PathBuf>, global: bool) -> PathBuf {
     if let Some(d) = dir {
-        // If the path already ends with `.crumbs` or contains store markers,
-        // use it directly; otherwise append `.crumbs` so that
+        // If the path already ends with `.crumbs`, use it directly; otherwise
+        // append `.crumbs` so that
         // `--dir /some/project` behaves the same as `--dir /some/project/.crumbs`.
         if d.ends_with(".crumbs") {
             return d;
