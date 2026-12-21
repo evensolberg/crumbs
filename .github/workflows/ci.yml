@@ -10,7 +10,7 @@ permissions:
 jobs:
   test:
     name: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
 
@@ -36,13 +36,8 @@ jobs:
         run: node --test
 
       - name: Install Linux dependencies (for crumbs-gui)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
-            librsvg2-dev \
-            patchelf
+        uses: ./.github/actions/install-gui-linux-deps
 
-      - name: Check GUI backend compiles
-        run: cargo check -p crumbs-gui
+      # Building the tests also verifies the whole backend compiles.
+      - name: Run GUI backend tests
+        run: cargo nextest run -p crumbs-gui
