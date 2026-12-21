@@ -38,7 +38,6 @@ jobs:
       - name: Install Linux dependencies (for crumbs-gui)
         uses: ./.github/actions/install-gui-linux-deps
 
-      # Building the tests compiles the whole backend, so this also covers
-      # the `cargo check -p crumbs-gui` step it replaces.
+      # Building the tests also verifies the whole backend compiles.
       - name: Run GUI backend tests
         run: cargo nextest run -p crumbs-gui
