@@ -1,0 +1,17 @@
+name: Install Linux GUI build dependencies
+description: >-
+  System packages Tauri needs to build crumbs-gui on Linux. Shared by
+  ci.yml and release.yml so the two builds cannot drift apart. The
+  webkit2gtk version is tied to the Ubuntu release the workflows pin.
+runs:
+  using: composite
+  steps:
+    - name: Install Linux GUI build dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          libwebkit2gtk-4.1-dev \
+          libappindicator3-dev \
+          librsvg2-dev \
+          patchelf
