@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::Result;
-use chrono::Local;
+use jiff::ZonedDateTime;
 
 use crate::{item::Status, store};
 
@@ -10,7 +10,7 @@ use crate::{item::Status, store};
 ///
 /// Returns an error if the store cannot be read.
 pub fn run(dir: &Path) -> Result<()> {
-    let today = Local::now().date_naive();
+    let today = ZonedDateTime::now().date();
     let items = store::load_all(dir)?;
 
     // Build a lookup of status by ID to check whether blockers are resolved.

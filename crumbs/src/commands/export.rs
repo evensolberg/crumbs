@@ -176,7 +176,7 @@ pub fn run(dir: &Path, format: &str, output: Option<&Path>) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
+    use jiff::civil::date;
 
     use super::items_to_string;
     use crate::item::{Item, ItemType, Status};
@@ -189,8 +189,8 @@ mod tests {
             item_type: ItemType::Task,
             priority: 2,
             tags: vec![],
-            created: NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
-            updated: NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+            created: date(2026, 1, 1),
+            updated: date(2026, 1, 1),
             closed_reason: String::new(),
             dependencies: vec![],
             blocks: vec!["cr-aaa".to_string(), "cr-bbb".to_string()],

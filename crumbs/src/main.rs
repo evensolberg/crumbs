@@ -2,7 +2,6 @@ use std::io::IsTerminal;
 use std::path::PathBuf;
 
 use anyhow::Result;
-use chrono::NaiveDate;
 use clap::{CommandFactory, Parser, Subcommand};
 use clap_complete::{Shell, generate};
 use crumbs::{
@@ -14,6 +13,7 @@ use crumbs::{
     item::ItemType,
     store,
 };
+use jiff::civil::Date;
 
 #[derive(Parser)]
 #[command(name = "crumbs", about = "Flat-folder Markdown task tracker", version)]
@@ -85,8 +85,8 @@ enum Command {
         #[arg(short = 'm', long, allow_hyphen_values = true)]
         message: Option<String>,
         /// Due date (YYYY-MM-DD)
-        #[arg(long)]
-        due: Option<NaiveDate>,
+        #[arg(long, value_parser = crumbs::item::parse_date)]
+        due: Option<Date>,
         /// Story points (Fibonacci: 1 2 3 5 8 13 21)
         #[arg(long)]
         points: Option<u8>,
@@ -110,8 +110,8 @@ enum Command {
         #[arg(short = 't', long = "type")]
         item_type: Option<String>,
         /// Due date (YYYY-MM-DD)
-        #[arg(long)]
-        due: Option<NaiveDate>,
+        #[arg(long, value_parser = crumbs::item::parse_date)]
+        due: Option<Date>,
         /// Remove the due date
         #[arg(long)]
         clear_due: bool,
@@ -227,8 +227,8 @@ enum Command {
         #[arg(long)]
         reopen: bool,
         /// Wake-up date: item resurfaces in `next` on or after this date (YYYY-MM-DD)
-        #[arg(long)]
-        until: Option<NaiveDate>,
+        #[arg(long, value_parser = crumbs::item::parse_date)]
+        until: Option<Date>,
     },
     /// Permanently delete an item
     Delete {

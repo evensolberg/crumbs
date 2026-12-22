@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use chrono::Local;
+use jiff::ZonedDateTime;
 
 use crate::{item::Status, store};
 
@@ -19,7 +19,7 @@ pub fn run(
     let (src_path, mut src_item) = store::find_by_id(dir, source_id)?
         .ok_or_else(|| anyhow::anyhow!("no item found with id: {source_id}"))?;
 
-    let today = Local::now().date_naive();
+    let today = ZonedDateTime::now().date();
     let mut linked = Vec::new();
 
     for target_id in target_ids {

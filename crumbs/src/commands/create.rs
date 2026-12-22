@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use anyhow::Result;
-use chrono::{Local, NaiveDate};
 use console::Style;
+use jiff::{ZonedDateTime, civil::Date};
 
 use crate::{
     id,
@@ -17,7 +17,7 @@ pub struct CreateArgs {
     pub priority: u8,
     pub tags: Vec<String>,
     pub description: String,
-    pub due: Option<NaiveDate>,
+    pub due: Option<Date>,
     pub story_points: Option<u8>,
     pub phase: String,
 }
@@ -49,7 +49,7 @@ pub fn run(dir: &Path, args: CreateArgs) -> Result<()> {
     {
         anyhow::bail!("story_points must be a Fibonacci number (1, 2, 3, 5, 8, 13, 21); got {sp}");
     }
-    let today = Local::now().date_naive();
+    let today = ZonedDateTime::now().date();
     let prefix = store_config::load(dir).prefix;
     // Collect existing IDs so we can guarantee uniqueness.
     let existing_ids: std::collections::HashSet<String> = store::load_all(dir)

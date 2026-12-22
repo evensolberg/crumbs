@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
 use console::{Style, measure_text_width};
+use jiff::civil::Date;
 
 use crate::{color, commands::start::active_start_ts, item::Item};
 
@@ -54,7 +54,7 @@ impl PhaseColumn {
 /// (see [`PhaseColumn::badge`]). `today` is supplied once by the caller
 /// so it is not recomputed per item.
 #[must_use]
-pub fn format_row(item: &Item, phase_badge: &str, today: NaiveDate) -> String {
+pub fn format_row(item: &Item, phase_badge: &str, today: Date) -> String {
     let icon = color::status_icon_styled(&item.status);
     let p_style = color::priority(item.priority);
     let t_style = color::item_type(&item.item_type);
@@ -90,7 +90,7 @@ pub fn format_row(item: &Item, phase_badge: &str, today: NaiveDate) -> String {
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
+    use jiff::civil::{Date, date};
 
     use super::format_row;
     use crate::item::{Item, ItemType, Status};
@@ -103,8 +103,8 @@ mod tests {
             item_type: ItemType::Task,
             priority: 2,
             tags: vec![],
-            created: NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
-            updated: NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+            created: date(2026, 1, 1),
+            updated: date(2026, 1, 1),
             closed_reason: String::new(),
             dependencies: vec![],
             blocks: vec![],
@@ -117,8 +117,8 @@ mod tests {
         }
     }
 
-    fn today() -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 4, 6).unwrap()
+    fn today() -> Date {
+        date(2026, 4, 6)
     }
 
     #[test]
@@ -144,7 +144,7 @@ mod tests {
     #[test]
     fn format_row_shows_overdue_marker() {
         let item = Item {
-            due: Some(NaiveDate::from_ymd_opt(2025, 1, 1).unwrap()),
+            due: Some(date(2025, 1, 1)),
             ..base_item()
         };
         let row = format_row(&item, "[]", today());
@@ -164,7 +164,7 @@ mod tests {
     #[test]
     fn format_row_shows_future_due_date() {
         let item = Item {
-            due: Some(NaiveDate::from_ymd_opt(2027, 1, 1).unwrap()),
+            due: Some(date(2027, 1, 1)),
             ..base_item()
         };
         let row = format_row(&item, "[]", today());

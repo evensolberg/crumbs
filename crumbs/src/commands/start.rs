@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use chrono::Local;
+use jiff::ZonedDateTime;
 
 use crate::{item::Status, store};
 
@@ -52,8 +52,8 @@ pub fn run(dir: &Path, id: &str, comment: Option<&str>) -> Result<()> {
         bail!("Already started at {ts}");
     }
 
-    let now = Local::now();
-    let timestamp = now.format("%Y-%m-%d %H:%M:%S");
+    let now = ZonedDateTime::now();
+    let timestamp = now.strftime("%Y-%m-%d %H:%M:%S");
     let entry = match comment {
         Some(c) if !c.trim().is_empty() => {
             let c = crate::emoji::expand_shortcodes(c.trim());
@@ -68,7 +68,7 @@ pub fn run(dir: &Path, id: &str, comment: Option<&str>) -> Result<()> {
     };
 
     item.status = Status::InProgress;
-    item.updated = now.date_naive();
+    item.updated = now.date();
 
     let new_body = format!("\n# {}\n\n{}\n", item.title, desc);
     let frontmatter = store::to_frontmatter(&item)?;

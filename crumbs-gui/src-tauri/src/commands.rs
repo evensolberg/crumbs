@@ -186,9 +186,7 @@ pub fn update_due(dir: String, id: String, due: String) -> Result<(), String> {
         )
         .map_err(|e| e.to_string())
     } else {
-        let date = due
-            .parse::<chrono::NaiveDate>()
-            .map_err(|e| e.to_string())?;
+        let date = crumbs::item::parse_date(&due).map_err(|e| e.to_string())?;
         update::run(
             &to_path(&dir),
             &id,
@@ -396,11 +394,7 @@ pub fn defer_item(dir: String, id: String, until: String) -> Result<(), String> 
     let until_date = if until.is_empty() {
         None
     } else {
-        Some(
-            until
-                .parse::<chrono::NaiveDate>()
-                .map_err(|e| e.to_string())?,
-        )
+        Some(crumbs::item::parse_date(&until).map_err(|e| e.to_string())?)
     };
     crumbs::commands::defer::run(&to_path(&dir), &id, false, until_date).map_err(|e| e.to_string())
 }

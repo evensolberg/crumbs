@@ -81,7 +81,7 @@ fn parse_items(bytes: &[u8], format: &str) -> Result<Vec<Item>> {
 }
 
 fn parse_csv(bytes: &[u8]) -> Result<Vec<Item>> {
-    use chrono::NaiveDate;
+    use jiff::civil::Date;
     use std::collections::HashMap;
 
     let mut rdr = csv::Reader::from_reader(bytes);
@@ -113,15 +113,13 @@ fn parse_csv(bytes: &[u8]) -> Result<Vec<Item>> {
         let id = col("id").to_string();
         anyhow::ensure!(!id.is_empty(), "CSV row has an empty id field");
 
-        let parse_date = |s: &str| -> Result<Option<NaiveDate>> {
+        let parse_date = |s: &str| -> Result<Option<Date>> {
             if s.is_empty() {
                 Ok(None)
             } else {
-                NaiveDate::parse_from_str(s, "%Y-%m-%d")
-                    .map(Some)
-                    .map_err(|_| {
-                        anyhow::anyhow!("invalid date {s:?} for item {id:?} (expected YYYY-MM-DD)")
-                    })
+                crate::item::parse_date(s).map(Some).map_err(|_| {
+                    anyhow::anyhow!("invalid date {s:?} for item {id:?} (expected YYYY-MM-DD)")
+                })
             }
         };
         let title = col("title").to_string();
@@ -168,9 +166,9 @@ fn parse_csv(bytes: &[u8]) -> Result<Vec<Item>> {
             }
         };
         let created =
-            parse_date(col("created"))?.unwrap_or_else(|| chrono::Local::now().date_naive());
+            parse_date(col("created"))?.unwrap_or_else(|| jiff::ZonedDateTime::now().date());
         let updated =
-            parse_date(col("updated"))?.unwrap_or_else(|| chrono::Local::now().date_naive());
+            parse_date(col("updated"))?.unwrap_or_else(|| jiff::ZonedDateTime::now().date());
         let due = parse_date(col("due"))?;
         let item = Item {
             id,

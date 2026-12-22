@@ -1,5 +1,65 @@
-use chrono::NaiveDate;
-use serde::{Deserialize, Serialize};
+use jiff::civil::Date;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+/// Parse a `YYYY-MM-DD` date the way crumbs always has.
+///
+/// crumbs used chrono until 0.26.3, and users and hand-edited files rely on
+/// its leniency: single-digit months and days (`2026-4-2`) and surrounding
+/// whitespace are accepted. jiff's own `FromStr` differs (it rejects those
+/// and accepts `20260402` and datetimes), so every date read goes through
+/// here instead: CLI flags, frontmatter, JSON from the GUI, and CSV import.
+///
+/// # Errors
+///
+/// Returns an error if `s` is not a valid calendar date in that format.
+pub fn parse_date(s: &str) -> Result<Date, jiff::Error> {
+    Date::strptime("%Y-%m-%d", s.trim())
+}
+
+/// Serde adapter for `Date` fields: writes `YYYY-MM-DD`, reads with [`parse_date`].
+pub mod date_serde {
+    use super::{Date, Deserialize, Deserializer, Serializer, parse_date};
+
+    /// # Errors
+    ///
+    /// Returns the serializer's error.
+    pub fn serialize<S: Serializer>(date: &Date, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(date)
+    }
+
+    /// # Errors
+    ///
+    /// Returns an error if the value is not a string or not a valid date.
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Date, D::Error> {
+        let s = String::deserialize(d)?;
+        parse_date(&s).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Serde adapter for `Option<Date>` fields; see [`date_serde`].
+pub mod opt_date_serde {
+    use super::{Date, Deserialize, Deserializer, Serializer, parse_date};
+
+    /// # Errors
+    ///
+    /// Returns the serializer's error.
+    #[allow(clippy::ref_option)] // serde's `with` passes `&Option<T>`
+    pub fn serialize<S: Serializer>(date: &Option<Date>, s: S) -> Result<S::Ok, S::Error> {
+        match date {
+            Some(d) => s.collect_str(d),
+            None => s.serialize_none(),
+        }
+    }
+
+    /// # Errors
+    ///
+    /// Returns an error if the value is present but not a valid date.
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Date>, D::Error> {
+        Option::<String>::deserialize(d)?
+            .map(|s| parse_date(&s).map_err(serde::de::Error::custom))
+            .transpose()
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -87,8 +147,10 @@ pub struct Item {
     pub priority: u8,
     #[serde(default)]
     pub tags: Vec<String>,
-    pub created: NaiveDate,
-    pub updated: NaiveDate,
+    #[serde(with = "date_serde")]
+    pub created: Date,
+    #[serde(with = "date_serde")]
+    pub updated: Date,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub closed_reason: String,
     /// Kept for **deserialisation only** — migrated to `blocked_by`/`blocks`
@@ -99,8 +161,12 @@ pub struct Item {
     pub blocks: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blocked_by: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub due: Option<NaiveDate>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "opt_date_serde"
+    )]
+    pub due: Option<Date>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -129,6 +195,58 @@ pub fn is_fibonacci(n: u8) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // --- parse_date ---
+    //
+    // crumbs read dates with chrono's NaiveDate rules before moving to jiff;
+    // users and hand-edited files rely on that leniency.
+
+    #[test]
+    fn parse_date_accepts_what_chrono_accepted() {
+        let d = jiff::civil::date(2026, 4, 2);
+        for s in [
+            "2026-04-02",
+            "2026-4-2",
+            "2026-04-2",
+            " 2026-04-02",
+            "2026-04-02 ",
+            "+2026-04-02",
+        ] {
+            assert_eq!(parse_date(s).unwrap(), d, "{s:?}");
+        }
+    }
+
+    #[test]
+    fn parse_date_rejects_what_chrono_rejected() {
+        for s in [
+            "",
+            "20260402",
+            "2026-04-02T10:00",
+            "2026-02-30",
+            "02026-04-02",
+            "04/02/2026",
+        ] {
+            assert!(parse_date(s).is_err(), "{s:?}");
+        }
+    }
+
+    #[test]
+    fn item_dates_deserialize_leniently() {
+        let json = r#"{"id":"cr-a","title":"t","status":"open","type":"task","priority":2,
+                       "created":"2026-3-1","updated":" 2026-03-01","due":"2026-4-2"}"#;
+        let item: Item = serde_json::from_str(json).unwrap();
+        assert_eq!(item.created, jiff::civil::date(2026, 3, 1));
+        assert_eq!(item.updated, jiff::civil::date(2026, 3, 1));
+        assert_eq!(item.due, Some(jiff::civil::date(2026, 4, 2)));
+    }
+
+    #[test]
+    fn item_without_due_deserializes_as_none() {
+        let json = r#"{"id":"cr-a","title":"t","status":"open","type":"task","priority":2,
+                       "created":"2026-03-01","updated":"2026-03-01"}"#;
+        let item: Item = serde_json::from_str(json).unwrap();
+        assert_eq!(item.due, None);
+    }
 
     // --- Status ---
 

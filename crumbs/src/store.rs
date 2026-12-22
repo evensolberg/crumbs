@@ -364,7 +364,7 @@ pub fn find_by_id(dir: &Path, id: &str) -> Result<Option<(PathBuf, Item)>> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
+    use jiff::civil::date;
     use tempfile::tempdir;
 
     use super::*;
@@ -406,8 +406,8 @@ mod tests {
             item_type: ItemType::Task,
             priority: 2,
             tags: vec!["project/test".to_string()],
-            created: NaiveDate::from_ymd_opt(2026, 3, 1).unwrap(),
-            updated: NaiveDate::from_ymd_opt(2026, 3, 1).unwrap(),
+            created: date(2026, 3, 1),
+            updated: date(2026, 3, 1),
             closed_reason: String::new(),
             dependencies: Vec::new(),
             blocks: Vec::new(),
@@ -429,10 +429,22 @@ mod tests {
     #[test]
     fn to_frontmatter_writes_plain_dates() {
         let mut item = sample_item("cr-abc", "Dates");
-        item.due = NaiveDate::from_ymd_opt(2026, 4, 2);
+        item.due = Some(date(2026, 4, 2));
         let fm = to_frontmatter(&item).unwrap();
         assert!(fm.contains("\ncreated: 2026-03-01\n"), "{fm}");
         assert!(fm.contains("\ndue: 2026-04-02\n"), "{fm}");
+    }
+
+    #[test]
+    fn json_writes_dates_as_iso_strings() {
+        // The GUI and `export --format json` read dates in this form.
+        let mut item = sample_item("cr-abc", "Json");
+        item.due = Some(date(2026, 4, 2));
+        let v = serde_json::to_value(&item).unwrap();
+        assert_eq!(v["created"], "2026-03-01");
+        assert_eq!(v["due"], "2026-04-02");
+        let back: Item = serde_json::from_value(v).unwrap();
+        assert_eq!(back.due, item.due);
     }
 
     #[test]
