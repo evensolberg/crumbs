@@ -43,7 +43,7 @@ CLI and GUI should have equivalent functionality wherever it makes sense. When a
 
 - YAML frontmatter via `serde-saphyr`, always through `store::to_frontmatter` (write) and `store::yaml_read_options` (read), which keep the on-disk format and accept keys with no value; body text lives in the Markdown body, **not** frontmatter
 - `description` field: `#[serde(default, skip_serializing_if = "String::is_empty")]` for JSON (GUI); `store::to_frontmatter` clears `description` so it never leaks into frontmatter
-- Dates use jiff; parse every date with `item::parse_date` (chrono-compatible leniency) and serde fields with `item::date_serde` / `opt_date_serde`
+- Dates use jiff; parse every date with `item::parse_date` (chrono-compatible leniency) and deserialize serde fields with `item::deserialize_date` / `deserialize_opt_date`
 - `index.csv` is a read cache rebuilt after every write (`store::reindex`)
 - ID format: `{prefix}-{3-char alphanumeric}`; case-insensitive lookup everywhere
 - `update::run` takes `UpdateArgs` struct (not positional args) — use `..Default::default()` for unset fields

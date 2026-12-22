@@ -1,5 +1,5 @@
 use jiff::civil::Date;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// Parse a `YYYY-MM-DD` date the way crumbs always has.
 ///
@@ -21,49 +21,26 @@ pub fn parse_date(s: &str) -> anyhow::Result<Date> {
     Ok(date)
 }
 
-/// Serde adapter for `Date` fields: writes `YYYY-MM-DD`, reads with [`parse_date`].
-pub mod date_serde {
-    use super::{Date, Deserialize, Deserializer, Serializer, parse_date};
-
-    /// # Errors
-    ///
-    /// Returns the serializer's error.
-    pub fn serialize<S: Serializer>(date: &Date, s: S) -> Result<S::Ok, S::Error> {
-        s.collect_str(date)
-    }
-
-    /// # Errors
-    ///
-    /// Returns an error if the value is not a string or not a valid date.
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Date, D::Error> {
-        let s = String::deserialize(d)?;
-        parse_date(&s).map_err(serde::de::Error::custom)
-    }
+/// Serde `deserialize_with` for `Date` fields: reads with [`parse_date`].
+/// (jiff's own `Serialize` already writes `YYYY-MM-DD`.)
+///
+/// # Errors
+///
+/// Returns an error if the value is not a string or not a valid date.
+pub fn deserialize_date<'de, D: Deserializer<'de>>(d: D) -> Result<Date, D::Error> {
+    let s = String::deserialize(d)?;
+    parse_date(&s).map_err(serde::de::Error::custom)
 }
 
-/// Serde adapter for `Option<Date>` fields; see [`date_serde`].
-pub mod opt_date_serde {
-    use super::{Date, Deserialize, Deserializer, Serializer, parse_date};
-
-    /// # Errors
-    ///
-    /// Returns the serializer's error.
-    #[allow(clippy::ref_option)] // serde's `with` passes `&Option<T>`
-    pub fn serialize<S: Serializer>(date: &Option<Date>, s: S) -> Result<S::Ok, S::Error> {
-        match date {
-            Some(d) => s.collect_str(d),
-            None => s.serialize_none(),
-        }
-    }
-
-    /// # Errors
-    ///
-    /// Returns an error if the value is present but not a valid date.
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Date>, D::Error> {
-        Option::<String>::deserialize(d)?
-            .map(|s| parse_date(&s).map_err(serde::de::Error::custom))
-            .transpose()
-    }
+/// Serde `deserialize_with` for `Option<Date>` fields; see [`deserialize_date`].
+///
+/// # Errors
+///
+/// Returns an error if the value is present but not a valid date.
+pub fn deserialize_opt_date<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Date>, D::Error> {
+    Option::<String>::deserialize(d)?
+        .map(|s| parse_date(&s).map_err(serde::de::Error::custom))
+        .transpose()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -152,9 +129,9 @@ pub struct Item {
     pub priority: u8,
     #[serde(default)]
     pub tags: Vec<String>,
-    #[serde(with = "date_serde")]
+    #[serde(deserialize_with = "deserialize_date")]
     pub created: Date,
-    #[serde(with = "date_serde")]
+    #[serde(deserialize_with = "deserialize_date")]
     pub updated: Date,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub closed_reason: String,
@@ -169,7 +146,7 @@ pub struct Item {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        with = "opt_date_serde"
+        deserialize_with = "deserialize_opt_date"
     )]
     pub due: Option<Date>,
     #[serde(default, skip_serializing_if = "String::is_empty")]

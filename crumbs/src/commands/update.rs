@@ -24,11 +24,8 @@ fn apply_status(item: &mut Item, new_status: &str) -> Result<Option<String>> {
         && !matches!(status, Status::Closed)
         && !item.closed_reason.is_empty()
     {
-        let timestamp = crate::clock::today();
-        let note = format!(
-            "[{timestamp}] Reopened (was closed: {})",
-            item.closed_reason
-        );
+        let today = crate::clock::today();
+        let note = format!("[{today}] Reopened (was closed: {})", item.closed_reason);
         item.closed_reason.clear();
         Some(note)
     } else {
@@ -194,11 +191,11 @@ fn apply_update(item: &mut Item, raw: &str, args: &UpdateArgs) -> Result<String>
     };
     let desc = match &args.message {
         Some(msg) if args.append => {
-            let timestamp = crate::clock::today();
+            let today = crate::clock::today();
             if existing_desc.is_empty() {
-                format!("[{timestamp}] {}", msg.trim())
+                format!("[{today}] {}", msg.trim())
             } else {
-                format!("{}\n\n[{timestamp}] {}", existing_desc, msg.trim())
+                format!("{}\n\n[{today}] {}", existing_desc, msg.trim())
             }
         }
         Some(msg) => msg.trim().to_string(),

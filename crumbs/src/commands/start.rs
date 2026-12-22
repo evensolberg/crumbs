@@ -4,6 +4,10 @@ use anyhow::{Result, bail};
 
 use crate::{item::Status, store};
 
+/// Format of the timestamps in `[start]` and `[stop]` lines. Writers and
+/// parsers must share it, or tracked time stops adding up.
+pub const TIMESTAMP_FORMAT: &str = "%Y-%m-%d %H:%M:%S";
+
 /// Returns the start timestamp ("YYYY-MM-DD HH:MM:SS") if an unmatched
 /// `[start]` entry exists in the description.
 ///
@@ -52,7 +56,7 @@ pub fn run(dir: &Path, id: &str, comment: Option<&str>) -> Result<()> {
     }
 
     let now = crate::clock::now();
-    let timestamp = now.strftime("%Y-%m-%d %H:%M:%S");
+    let timestamp = now.strftime(TIMESTAMP_FORMAT);
     let entry = match comment {
         Some(c) if !c.trim().is_empty() => {
             let c = crate::emoji::expand_shortcodes(c.trim());

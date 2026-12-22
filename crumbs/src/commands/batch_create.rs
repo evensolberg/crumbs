@@ -27,7 +27,7 @@ pub struct BatchCreateItem {
     /// Body text (equivalent to --message on the CLI).
     #[serde(default)]
     pub message: String,
-    #[serde(default, with = "crate::item::opt_date_serde")]
+    #[serde(default, deserialize_with = "crate::item::deserialize_opt_date")]
     pub due: Option<Date>,
     pub story_points: Option<u8>,
     #[serde(default)]

@@ -729,7 +729,6 @@ version = "0.26.4"
 dependencies = [
  "anyhow",
  "crumbs",
- "jiff 1.1.1",
  "serde",
  "serde_json",
  "tauri",

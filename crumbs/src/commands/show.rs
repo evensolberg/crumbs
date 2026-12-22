@@ -14,7 +14,9 @@ fn total_tracked_secs(description: &str) -> i64 {
         let t = line.trim();
         if t.starts_with("[start]") {
             let rest = t.trim_start_matches("[start]").trim();
-            if let Ok(dt) = DateTime::strptime("%Y-%m-%d %H:%M:%S", &rest[..rest.len().min(19)]) {
+            if let Ok(dt) =
+                DateTime::strptime(super::start::TIMESTAMP_FORMAT, &rest[..rest.len().min(19)])
+            {
                 current_start = Some(dt);
             }
         } else if t.starts_with("[stop]")
@@ -22,7 +24,7 @@ fn total_tracked_secs(description: &str) -> i64 {
         {
             let rest = t.trim_start_matches("[stop]").trim();
             if let Ok(stop_dt) =
-                DateTime::strptime("%Y-%m-%d %H:%M:%S", &rest[..rest.len().min(19)])
+                DateTime::strptime(super::start::TIMESTAMP_FORMAT, &rest[..rest.len().min(19)])
             {
                 total += stop_dt.duration_since(start_dt).as_secs().max(0);
             }
@@ -99,7 +101,7 @@ fn show_one(dir: &Path, id: &str) -> Result<()> {
                 let active_ts = active_start_ts(&item.description);
                 let live_secs = active_ts
                     .as_deref()
-                    .and_then(|ts| DateTime::strptime("%Y-%m-%d %H:%M:%S", ts).ok())
+                    .and_then(|ts| DateTime::strptime(super::start::TIMESTAMP_FORMAT, ts).ok())
                     .map_or(0, |start| {
                         crate::clock::now()
                             .datetime()

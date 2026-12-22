@@ -57,13 +57,13 @@ fn run_impl(dir: &Path, id: &str, comment: Option<&str>, do_reindex: bool) -> Re
     let start_ts = super::start::active_start_ts(&existing_desc)
         .ok_or_else(|| anyhow::anyhow!("No active timer for {id}"))?;
 
-    let start_dt = DateTime::strptime("%Y-%m-%d %H:%M:%S", &start_ts)
+    let start_dt = DateTime::strptime(super::start::TIMESTAMP_FORMAT, &start_ts)
         .map_err(|e| anyhow::anyhow!("could not parse start timestamp '{start_ts}': {e}"))?;
 
     let now = crate::clock::now();
     let elapsed_secs = now.datetime().duration_since(start_dt).as_secs().max(0);
     let elapsed = format_elapsed(elapsed_secs);
-    let timestamp = now.strftime("%Y-%m-%d %H:%M:%S");
+    let timestamp = now.strftime(super::start::TIMESTAMP_FORMAT);
 
     let entry = match comment {
         Some(c) if !c.trim().is_empty() => {
