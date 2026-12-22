@@ -1,14 +1,15 @@
 ---
 id: cr-ltf
-title: 'Audit warnings: chrono and unsafe-libyaml unmaintained'
-status: open
+title: "Audit warnings: chrono and unsafe-libyaml unmaintained"
+status: closed
 type: task
 priority: 3
 tags:
 - deps
 created: 2026-12-21
-updated: 2026-12-21
-phase: ''
+updated: 2026-12-22
+closed_reason: "chrono replaced by jiff, unsafe-libyaml by serde-saphyr. Remaining: chrono listed only as an optional serde_with dep in Cargo.lock (not built); proc-macro-error and glib come from Tauri's Linux stack, not actionable here."
+phase: ""
 ---
 
 # Audit warnings: chrono and unsafe-libyaml unmaintained
