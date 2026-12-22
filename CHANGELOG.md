@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.26.2] - 2026-12-21
+
+### Security
+
+- Update dependencies with known vulnerabilities: serde_json 1.0.157
+  (RUSTSEC-2026-0649, -0650, -0659), url 2.5.9 (RUSTSEC-2026-0592)
+  and cookie 0.18.4 (RUSTSEC-2026-0594)
+- Move off yanked serde 1.0.229 and pin-project-lite 0.2.17
+
 ## [0.26.1] - 2026-12-20
 
 ### Fix
