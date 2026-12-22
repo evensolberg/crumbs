@@ -40,8 +40,8 @@ CLI and GUI should have equivalent functionality wherever it makes sense. When a
 
 ## Key conventions
 
-- YAML frontmatter via `serde_yaml_ng`; body text lives in the Markdown body, **not** frontmatter
-- `description` field: `#[serde(default, skip_serializing_if = "String::is_empty")]` for JSON (GUI); every write path clears `item.description` before calling `serde_yaml_ng::to_string` so it never leaks into frontmatter
+- YAML frontmatter via `serde-saphyr`, always through `store::to_frontmatter` (write) and `store::yaml_read_options` (read), which keep the on-disk format and accept keys with no value; body text lives in the Markdown body, **not** frontmatter
+- `description` field: `#[serde(default, skip_serializing_if = "String::is_empty")]` for JSON (GUI); `store::to_frontmatter` clears `description` so it never leaks into frontmatter
 - `index.csv` is a read cache rebuilt after every write (`store::reindex`)
 - ID format: `{prefix}-{3-char alphanumeric}`; case-insensitive lookup everywhere
 - `update::run` takes `UpdateArgs` struct (not positional args) — use `..Default::default()` for unset fields

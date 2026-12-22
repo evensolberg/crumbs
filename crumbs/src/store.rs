@@ -64,6 +64,16 @@ pub fn to_frontmatter(item: &Item) -> Result<String> {
     serde_saphyr::to_string_with_options(&fm, options).context("serialize frontmatter")
 }
 
+/// Options for reading crumbs YAML (item frontmatter and batch-create input).
+///
+/// `null_as_string` reads a key with no value (`phase:`, `tags:`) as empty,
+/// as serde_yaml_ng did. Without it serde-saphyr rejects the whole file, and
+/// a hand- or `sd`-edited item would silently drop out of every listing.
+#[must_use]
+pub fn yaml_read_options() -> serde_saphyr::Options {
+    serde_saphyr::options! { null_as_string: true }
+}
+
 /// Rewrite the YAML frontmatter of an existing item file, preserving the body verbatim.
 ///
 /// # Errors
@@ -152,7 +162,8 @@ pub fn parse_item(raw: &str) -> Result<Item> {
         .strip_prefix("---\n")
         .and_then(|s| s.split_once("\n---\n"))
         .ok_or_else(|| anyhow!("missing frontmatter delimiters"))?;
-    let mut item: Item = serde_saphyr::from_str(fm).context("deserialize frontmatter")?;
+    let mut item: Item = serde_saphyr::from_str_with_options(fm, yaml_read_options())
+        .context("deserialize frontmatter")?;
     // The body must start with `# <title>` (possibly preceded by a blank line).
     // We verify the heading matches and extract everything after it as the
     // description, so hand-edits that remove the heading are detected early.
@@ -466,6 +477,21 @@ mod tests {
         assert_eq!(parsed.closed_reason, item.closed_reason);
         assert_eq!(parsed.blocks, item.blocks);
         assert_eq!(parsed.phase, "");
+    }
+
+    // Hand or bulk edits (`sd "phase: .*" "phase:"`) can leave a key with no
+    // value. serde_yaml_ng read those as empty, so the item must still parse.
+    #[test]
+    fn parse_item_reads_keys_without_values_as_empty() {
+        let raw = "---\nid: cr-abc\ntitle: x\nstatus: open\ntype: task\npriority: 2\n\
+                   tags:\nblocks:\ncreated: 2026-03-01\nupdated: 2026-03-01\n\
+                   closed_reason:\nphase:\ndue:\n---\n\n# x\n";
+        let item = parse_item(raw).unwrap();
+        assert!(item.tags.is_empty());
+        assert!(item.blocks.is_empty());
+        assert_eq!(item.closed_reason, "");
+        assert_eq!(item.phase, "");
+        assert_eq!(item.due, None);
     }
 
     // --- parse_item ---
