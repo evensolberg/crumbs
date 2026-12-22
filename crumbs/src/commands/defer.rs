@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use chrono::{Local, NaiveDate};
+use jiff::civil::Date;
 
 use crate::{item::Status, store};
 
@@ -11,7 +11,7 @@ use crate::{item::Status, store};
 /// # Errors
 ///
 /// Returns an error if the item is not found or the store cannot be updated.
-pub fn run(dir: &Path, id: &str, reopen: bool, until: Option<NaiveDate>) -> Result<()> {
+pub fn run(dir: &Path, id: &str, reopen: bool, until: Option<Date>) -> Result<()> {
     let (path, mut item) = store::find_by_id(dir, id)?
         .ok_or_else(|| anyhow::anyhow!("no item found with id: {id}"))?;
 
@@ -20,7 +20,7 @@ pub fn run(dir: &Path, id: &str, reopen: bool, until: Option<NaiveDate>) -> Resu
             bail!("{} is not deferred (status: {})", item.id, item.status);
         }
         item.status = Status::Open;
-        item.updated = Local::now().date_naive();
+        item.updated = crate::clock::today();
         store::rewrite_frontmatter(&path, &item)?;
         store::reindex(dir)?;
         println!("Reopened {}", item.id);
@@ -32,7 +32,7 @@ pub fn run(dir: &Path, id: &str, reopen: bool, until: Option<NaiveDate>) -> Resu
         if let Some(date) = until {
             item.due = Some(date);
         }
-        item.updated = Local::now().date_naive();
+        item.updated = crate::clock::today();
         store::rewrite_frontmatter(&path, &item)?;
         store::reindex(dir)?;
         println!("Deferred {}", item.id);

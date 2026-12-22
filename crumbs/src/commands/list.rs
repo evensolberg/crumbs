@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use chrono::{Local, NaiveDate};
 use console::Style;
+use jiff::civil::Date;
 
 use crate::{
     commands::row::{PhaseColumn, format_row},
@@ -81,7 +81,7 @@ pub fn sort_items(mut items: Vec<(PathBuf, Item)>, key: SortKey) -> Vec<(PathBuf
         }
         // Treat None as "no due date" — sort to the end, after all dated items.
         SortKey::Due => {
-            items.sort_by_cached_key(|(_, i)| (i.due.unwrap_or(NaiveDate::MAX), i.id.clone()));
+            items.sort_by_cached_key(|(_, i)| (i.due.unwrap_or(Date::MAX), i.id.clone()));
         }
         SortKey::Created => {
             items.sort_by_cached_key(|(_, i)| (i.created, i.id.clone()));
@@ -152,7 +152,7 @@ pub fn run(dir: &Path, args: ListArgs) -> Result<()> {
 
     let sorted = sort_items(filtered, sort);
     let phase_col = PhaseColumn::new(sorted.iter().map(|(_, i)| i.phase.as_str()));
-    let today = Local::now().date_naive();
+    let today = crate::clock::today();
     for (_, item) in &sorted {
         println!("{}", format_row(item, &phase_col.badge(&item.phase), today));
         if verbose && !item.description.is_empty() {

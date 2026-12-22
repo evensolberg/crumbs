@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use anyhow::Result;
-use chrono::{Local, NaiveDate};
 use console::Style;
+use jiff::civil::Date;
 use serde::Deserialize;
 
 use slugify::slugify;
@@ -27,7 +27,8 @@ pub struct BatchCreateItem {
     /// Body text (equivalent to --message on the CLI).
     #[serde(default)]
     pub message: String,
-    pub due: Option<NaiveDate>,
+    #[serde(default, deserialize_with = "crate::item::deserialize_opt_date")]
+    pub due: Option<Date>,
     pub story_points: Option<u8>,
     #[serde(default)]
     pub phase: String,
@@ -83,7 +84,7 @@ pub fn run(dir: &Path, items: Vec<BatchCreateItem>) -> Result<()> {
         }
     }
 
-    let today = Local::now().date_naive();
+    let today = crate::clock::today();
     let prefix = store_config::load(dir).prefix;
     // Seed the ID collision set with items already in the store. We grow it
     // as we generate IDs so each new ID is unique within the batch too.

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use chrono::{Local, NaiveDateTime};
+use jiff::civil::DateTime;
 
 use crate::store;
 
@@ -57,13 +57,13 @@ fn run_impl(dir: &Path, id: &str, comment: Option<&str>, do_reindex: bool) -> Re
     let start_ts = super::start::active_start_ts(&existing_desc)
         .ok_or_else(|| anyhow::anyhow!("No active timer for {id}"))?;
 
-    let start_dt = NaiveDateTime::parse_from_str(&start_ts, "%Y-%m-%d %H:%M:%S")
+    let start_dt = DateTime::strptime(super::start::TIMESTAMP_FORMAT, &start_ts)
         .map_err(|e| anyhow::anyhow!("could not parse start timestamp '{start_ts}': {e}"))?;
 
-    let now = Local::now();
-    let elapsed_secs = (now.naive_local() - start_dt).num_seconds().max(0);
+    let now = crate::clock::now();
+    let elapsed_secs = now.datetime().duration_since(start_dt).as_secs().max(0);
     let elapsed = format_elapsed(elapsed_secs);
-    let timestamp = now.format("%Y-%m-%d %H:%M:%S");
+    let timestamp = now.strftime(super::start::TIMESTAMP_FORMAT);
 
     let entry = match comment {
         Some(c) if !c.trim().is_empty() => {
@@ -78,7 +78,7 @@ fn run_impl(dir: &Path, id: &str, comment: Option<&str>, do_reindex: bool) -> Re
         format!("{existing_desc}\n\n{entry}")
     };
 
-    item.updated = now.date_naive();
+    item.updated = now.date();
 
     let new_body = format!("\n# {}\n\n{}\n", item.title, desc);
     let frontmatter = store::to_frontmatter(&item)?;

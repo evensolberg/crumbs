@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use chrono::Local;
 use crossterm::{
     cursor::Show,
     event::{self, Event, KeyCode, KeyModifiers},
@@ -249,7 +248,7 @@ fn write_lines(
 
     let new_body_section = build_body_section(&new_title, &new_body);
     item.title = new_title;
-    item.updated = Local::now().date_naive();
+    item.updated = crate::clock::today();
     let frontmatter = store::to_frontmatter(item)?;
     let new_content = format!("---\n{frontmatter}---\n{new_body_section}");
     store::atomic_write(path, &new_content)?;

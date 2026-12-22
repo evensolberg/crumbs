@@ -1,9 +1,12 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use chrono::Local;
 
 use crate::{item::Status, store};
+
+/// Format of the timestamps in `[start]` and `[stop]` lines. Writers and
+/// parsers must share it, or tracked time stops adding up.
+pub const TIMESTAMP_FORMAT: &str = "%Y-%m-%d %H:%M:%S";
 
 /// Returns the start timestamp ("YYYY-MM-DD HH:MM:SS") if an unmatched
 /// `[start]` entry exists in the description.
@@ -52,8 +55,8 @@ pub fn run(dir: &Path, id: &str, comment: Option<&str>) -> Result<()> {
         bail!("Already started at {ts}");
     }
 
-    let now = Local::now();
-    let timestamp = now.format("%Y-%m-%d %H:%M:%S");
+    let now = crate::clock::now();
+    let timestamp = now.strftime(TIMESTAMP_FORMAT);
     let entry = match comment {
         Some(c) if !c.trim().is_empty() => {
             let c = crate::emoji::expand_shortcodes(c.trim());
@@ -68,7 +71,7 @@ pub fn run(dir: &Path, id: &str, comment: Option<&str>) -> Result<()> {
     };
 
     item.status = Status::InProgress;
-    item.updated = now.date_naive();
+    item.updated = now.date();
 
     let new_body = format!("\n# {}\n\n{}\n", item.title, desc);
     let frontmatter = store::to_frontmatter(&item)?;

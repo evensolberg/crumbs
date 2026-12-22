@@ -25,6 +25,7 @@ Common `just` aliases: `just check`, `just test` (`t`), `just testp` (`tp`), `ju
 - `crumbs/src/item.rs` — `Item` struct, `Status`/`ItemType` enums, `blocks`/`blocked_by` fields
 - `crumbs/src/store.rs` — read/write `.md` files, CSV index; `find_by_id` is case-insensitive
 - `crumbs/src/store_config.rs` — per-store `crumbs.toml` (prefix)
+- `crumbs/src/clock.rs` — `now()`/`today()` in local time; use these, never `ZonedDateTime::now()` (jiff would treat a bad `TZ` as UTC)
 - `crumbs/src/commands/` — one file per subcommand: `create`, `update`, `close`, `delete`, `list`, `show`, `search`, `reindex`, `init`, `edit`, `stats`, `next`, `link`, `export`, `block`, `defer`, `move_`, `import`, `clean`, `start`, `stop`
 - `crumbs/tests/commands.rs` — integration tests (79 tests)
 - `crumbs-gui/src-tauri/src/commands.rs` — Tauri command handlers wrapping library functions
@@ -42,6 +43,7 @@ CLI and GUI should have equivalent functionality wherever it makes sense. When a
 
 - YAML frontmatter via `serde-saphyr`, always through `store::to_frontmatter` (write) and `store::yaml_read_options` (read), which keep the on-disk format and accept keys with no value; body text lives in the Markdown body, **not** frontmatter
 - `description` field: `#[serde(default, skip_serializing_if = "String::is_empty")]` for JSON (GUI); `store::to_frontmatter` clears `description` so it never leaks into frontmatter
+- Dates use jiff; parse every date with `item::parse_date` (chrono-compatible leniency) and deserialize serde fields with `item::deserialize_date` / `deserialize_opt_date`
 - `index.csv` is a read cache rebuilt after every write (`store::reindex`)
 - ID format: `{prefix}-{3-char alphanumeric}`; case-insensitive lookup everywhere
 - `update::run` takes `UpdateArgs` struct (not positional args) — use `..Default::default()` for unset fields

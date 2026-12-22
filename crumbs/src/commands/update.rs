@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use chrono::{Local, NaiveDate};
+use jiff::civil::Date;
 
 use crate::{
     item::{Item, ItemType, Status, is_fibonacci},
@@ -24,11 +24,8 @@ fn apply_status(item: &mut Item, new_status: &str) -> Result<Option<String>> {
         && !matches!(status, Status::Closed)
         && !item.closed_reason.is_empty()
     {
-        let timestamp = Local::now().format("%Y-%m-%d");
-        let note = format!(
-            "[{timestamp}] Reopened (was closed: {})",
-            item.closed_reason
-        );
+        let today = crate::clock::today();
+        let note = format!("[{today}] Reopened (was closed: {})", item.closed_reason);
         item.closed_reason.clear();
         Some(note)
     } else {
@@ -48,7 +45,7 @@ pub struct UpdateArgs {
     pub priority: Option<u8>,
     pub tags: Option<Vec<String>>,
     pub item_type: Option<String>,
-    pub due: Option<NaiveDate>,
+    pub due: Option<Date>,
     pub clear_due: bool,
     pub message: Option<String>,
     pub append: bool,
@@ -179,7 +176,7 @@ fn apply_update(item: &mut Item, raw: &str, args: &UpdateArgs) -> Result<String>
     if let Some(r) = args.resolution.as_deref() {
         item.resolution = r.trim().to_string();
     }
-    item.updated = Local::now().date_naive();
+    item.updated = crate::clock::today();
 
     let body = raw
         .strip_prefix("---\n")
@@ -194,11 +191,11 @@ fn apply_update(item: &mut Item, raw: &str, args: &UpdateArgs) -> Result<String>
     };
     let desc = match &args.message {
         Some(msg) if args.append => {
-            let timestamp = Local::now().format("%Y-%m-%d");
+            let today = crate::clock::today();
             if existing_desc.is_empty() {
-                format!("[{timestamp}] {}", msg.trim())
+                format!("[{today}] {}", msg.trim())
             } else {
-                format!("{}\n\n[{timestamp}] {}", existing_desc, msg.trim())
+                format!("{}\n\n[{today}] {}", existing_desc, msg.trim())
             }
         }
         Some(msg) => msg.trim().to_string(),

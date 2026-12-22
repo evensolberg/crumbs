@@ -1,21 +1,21 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use chrono::{Local, NaiveDateTime};
 use console::Style;
+use jiff::civil::DateTime;
 
 use crate::{color, commands::start::active_start_ts, store};
 
 /// Sum elapsed seconds across all matched `[start]`/`[stop]` pairs in a description.
 fn total_tracked_secs(description: &str) -> i64 {
     let mut total: i64 = 0;
-    let mut current_start: Option<NaiveDateTime> = None;
+    let mut current_start: Option<DateTime> = None;
     for line in description.lines() {
         let t = line.trim();
         if t.starts_with("[start]") {
             let rest = t.trim_start_matches("[start]").trim();
             if let Ok(dt) =
-                NaiveDateTime::parse_from_str(&rest[..rest.len().min(19)], "%Y-%m-%d %H:%M:%S")
+                DateTime::strptime(super::start::TIMESTAMP_FORMAT, &rest[..rest.len().min(19)])
             {
                 current_start = Some(dt);
             }
@@ -24,9 +24,9 @@ fn total_tracked_secs(description: &str) -> i64 {
         {
             let rest = t.trim_start_matches("[stop]").trim();
             if let Ok(stop_dt) =
-                NaiveDateTime::parse_from_str(&rest[..rest.len().min(19)], "%Y-%m-%d %H:%M:%S")
+                DateTime::strptime(super::start::TIMESTAMP_FORMAT, &rest[..rest.len().min(19)])
             {
-                total += (stop_dt - start_dt).num_seconds().max(0);
+                total += stop_dt.duration_since(start_dt).as_secs().max(0);
             }
         }
     }
@@ -59,7 +59,7 @@ fn show_one(dir: &Path, id: &str) -> Result<()> {
                 p_style.apply_to(format!("P{}", item.priority))
             );
             if let Some(due) = item.due {
-                let today = Local::now().date_naive();
+                let today = crate::clock::today();
                 if due < today {
                     println!(
                         "  Due:      {}",
@@ -101,12 +101,12 @@ fn show_one(dir: &Path, id: &str) -> Result<()> {
                 let active_ts = active_start_ts(&item.description);
                 let live_secs = active_ts
                     .as_deref()
-                    .and_then(|ts| NaiveDateTime::parse_from_str(ts, "%Y-%m-%d %H:%M:%S").ok())
+                    .and_then(|ts| DateTime::strptime(super::start::TIMESTAMP_FORMAT, ts).ok())
                     .map_or(0, |start| {
-                        Local::now()
-                            .naive_local()
-                            .signed_duration_since(start)
-                            .num_seconds()
+                        crate::clock::now()
+                            .datetime()
+                            .duration_since(start)
+                            .as_secs()
                             .max(0)
                     });
                 let tracked = total_tracked_secs(&item.description) + live_secs;
@@ -142,4 +142,28 @@ pub fn run(dir: &Path, ids: &[String]) -> Result<()> {
         show_one(dir, id)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::total_tracked_secs;
+
+    #[test]
+    fn total_tracked_secs_sums_start_stop_pairs() {
+        let log = "intro\n\n\
+            [start] 2026-12-21 17:25:36  plan\n\n\
+            [stop]  2026-12-21 17:28:26  2m 50s  done\n\n\
+            [start] 2026-12-21 23:59:00\n\
+            [stop]  2026-12-22 00:01:30  2m 30s\n";
+        assert_eq!(total_tracked_secs(log), 170 + 150);
+    }
+
+    #[test]
+    fn total_tracked_secs_ignores_unpaired_and_malformed_lines() {
+        let log = "[stop]  2026-12-21 10:00:00\n\
+            [start] not a time\n\
+            [stop]  2026-12-21 10:00:10\n\
+            [start] 2026-12-21 10:00:00\n";
+        assert_eq!(total_tracked_secs(log), 0);
+    }
 }

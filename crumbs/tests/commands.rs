@@ -1,5 +1,5 @@
 use assert_cmd::Command;
-use chrono::NaiveDate;
+use jiff::civil::date;
 use predicates::str as pstr;
 use tempfile::tempdir;
 
@@ -338,6 +338,95 @@ fn close_stops_active_timer() {
     assert!(
         raw.contains("[stop]"),
         "close should have written a [stop] entry, got:\n{raw}"
+    );
+}
+
+/// `YYYY-MM-DD HH:MM:SS`, the timestamp format of `[start]`/`[stop]` lines.
+fn is_log_timestamp(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 19
+        && b.iter().enumerate().all(|(i, c)| match i {
+            4 | 7 => *c == b'-',
+            10 => *c == b' ',
+            13 | 16 => *c == b':',
+            _ => c.is_ascii_digit(),
+        })
+}
+
+#[test]
+fn start_and_stop_write_timestamped_log_lines() {
+    let dir = tempdir().unwrap();
+    let id = create_task(dir.path(), "Timer Format");
+    commands::start::run(dir.path(), &id, None).unwrap();
+    commands::stop::run(dir.path(), &id, None).unwrap();
+
+    let (path, _) = store::find_by_id(dir.path(), &id).unwrap().unwrap();
+    let raw = std::fs::read_to_string(path).unwrap();
+    let start = raw
+        .lines()
+        .find_map(|l| l.strip_prefix("[start] "))
+        .unwrap();
+    let stop = raw
+        .lines()
+        .find_map(|l| l.strip_prefix("[stop]  "))
+        .unwrap();
+    assert!(is_log_timestamp(&start[..19]), "{raw}");
+    assert!(is_log_timestamp(&stop[..19]), "{raw}");
+    assert!(
+        stop[19..].starts_with("  0s") || stop[19..].starts_with("  1s"),
+        "{raw}"
+    );
+}
+
+#[test]
+fn cli_due_accepts_single_digit_month_and_day() {
+    // chrono accepted `2026-4-2`; the jiff migration must keep doing so.
+    let dir = tempdir().unwrap();
+    let d = dir.path().join(".crumbs");
+    commands::init::run(&d, Some("du".to_string())).unwrap();
+    Command::cargo_bin("crumbs")
+        .unwrap()
+        .args([
+            "--dir",
+            d.to_str().unwrap(),
+            "create",
+            "Due",
+            "--due",
+            "2026-4-2",
+        ])
+        .assert()
+        .success();
+    let items = store::load_all(&d).unwrap();
+    assert_eq!(items[0].1.due, Some(date(2026, 4, 2)));
+}
+
+#[test]
+fn invalid_tz_falls_back_to_system_zone_not_utc() {
+    // chrono ignored an unresolvable TZ and used the system zone; jiff's
+    // default would use UTC. Timestamps must match a run with TZ unset.
+    let dir = tempdir().unwrap();
+    let d = dir.path().join(".crumbs");
+    commands::init::run(&d, Some("tz".to_string())).unwrap();
+    let start = |title: &str, tz: Option<&str>| -> String {
+        let id = create_task(&d, title);
+        let mut cmd = Command::cargo_bin("crumbs").unwrap();
+        cmd.args(["--dir", d.to_str().unwrap(), "start", &id]);
+        match tz {
+            Some(v) => cmd.env("TZ", v),
+            None => cmd.env_remove("TZ"),
+        };
+        cmd.assert().success();
+        let (path, _) = store::find_by_id(&d, &id).unwrap().unwrap();
+        let raw = std::fs::read_to_string(path).unwrap();
+        let ts = raw
+            .lines()
+            .find_map(|l| l.strip_prefix("[start] "))
+            .unwrap();
+        ts[..13].to_string() // YYYY-MM-DD HH
+    };
+    assert_eq!(
+        start("Bad TZ", Some("Nowhere/Invalid")),
+        start("No TZ", None)
     );
 }
 
@@ -1147,8 +1236,8 @@ fn show_bare_suffix_expands_with_store_prefix() {
             item_type: ItemType::Task,
             priority: 2,
             tags: vec![],
-            created: NaiveDate::from_ymd_opt(2026, 3, 1).unwrap(),
-            updated: NaiveDate::from_ymd_opt(2026, 3, 1).unwrap(),
+            created: date(2026, 3, 1),
+            updated: date(2026, 3, 1),
             closed_reason: String::new(),
             dependencies: vec![],
             blocks: vec![],
@@ -1570,7 +1659,7 @@ fn sort_by_due_undated_items_sort_last() {
         dir.path(),
         &id_due,
         UpdateArgs {
-            due: Some(NaiveDate::from_ymd_opt(2026, 1, 1).unwrap()),
+            due: Some(date(2026, 1, 1)),
             ..Default::default()
         },
     )
