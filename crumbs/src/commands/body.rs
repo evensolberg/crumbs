@@ -7,7 +7,6 @@ use crossterm::{
     execute,
     terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
-use jiff::ZonedDateTime;
 use ratatui_core::{
     layout::{Constraint, Direction, Layout},
     style::{Color, Style},
@@ -249,7 +248,7 @@ fn write_lines(
 
     let new_body_section = build_body_section(&new_title, &new_body);
     item.title = new_title;
-    item.updated = ZonedDateTime::now().date();
+    item.updated = crate::clock::today();
     let frontmatter = store::to_frontmatter(item)?;
     let new_content = format!("---\n{frontmatter}---\n{new_body_section}");
     store::atomic_write(path, &new_content)?;

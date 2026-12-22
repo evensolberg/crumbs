@@ -165,10 +165,8 @@ fn parse_csv(bytes: &[u8]) -> Result<Vec<Item>> {
                 })?)
             }
         };
-        let created =
-            parse_date(col("created"))?.unwrap_or_else(|| jiff::ZonedDateTime::now().date());
-        let updated =
-            parse_date(col("updated"))?.unwrap_or_else(|| jiff::ZonedDateTime::now().date());
+        let created = parse_date(col("created"))?.unwrap_or_else(crate::clock::today);
+        let updated = parse_date(col("updated"))?.unwrap_or_else(crate::clock::today);
         let due = parse_date(col("due"))?;
         let item = Item {
             id,

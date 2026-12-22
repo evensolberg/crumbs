@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use anyhow::Result;
-use jiff::ZonedDateTime;
 
 use crate::{
     commands::row::{PhaseColumn, format_row},
@@ -34,7 +33,7 @@ pub fn run(dir: &Path, query: &str) -> Result<()> {
     }
 
     let phase_col = PhaseColumn::new(matches.iter().map(|(_, i)| i.phase.as_str()));
-    let today = ZonedDateTime::now().date();
+    let today = crate::clock::today();
 
     for (_, item) in &matches {
         println!("{}", format_row(item, &phase_col.badge(&item.phase), today));

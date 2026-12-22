@@ -11,9 +11,14 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 ///
 /// # Errors
 ///
-/// Returns an error if `s` is not a valid calendar date in that format.
-pub fn parse_date(s: &str) -> Result<Date, jiff::Error> {
-    Date::strptime("%Y-%m-%d", s.trim())
+/// Returns an error if `s` is not a valid calendar date in that format, or
+/// its year is negative.
+pub fn parse_date(s: &str) -> anyhow::Result<Date> {
+    let date = Date::strptime("%Y-%m-%d", s.trim())?;
+    // jiff writes negative years as `-000001`, which `%Y` cannot read back,
+    // so such a date would make its item unreadable on the next load.
+    anyhow::ensure!(date.year() >= 0, "year must not be negative: {s:?}");
+    Ok(date)
 }
 
 /// Serde adapter for `Date` fields: writes `YYYY-MM-DD`, reads with [`parse_date`].
@@ -226,6 +231,15 @@ mod tests {
             "02026-04-02",
             "04/02/2026",
         ] {
+            assert!(parse_date(s).is_err(), "{s:?}");
+        }
+    }
+
+    #[test]
+    fn parse_date_rejects_negative_years() {
+        // jiff writes year -1 as `-000001`, which `%Y` cannot read back, so
+        // an item with such a date would vanish on its next load.
+        for s in ["-1-01-01", "-0001-01-01", "-9999-12-31"] {
             assert!(parse_date(s).is_err(), "{s:?}");
         }
     }

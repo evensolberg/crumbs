@@ -2,7 +2,7 @@ use std::path::Path;
 
 use anyhow::{Result, bail};
 use console::Style;
-use jiff::{ZonedDateTime, civil::DateTime};
+use jiff::civil::DateTime;
 
 use crate::{color, commands::start::active_start_ts, store};
 
@@ -57,7 +57,7 @@ fn show_one(dir: &Path, id: &str) -> Result<()> {
                 p_style.apply_to(format!("P{}", item.priority))
             );
             if let Some(due) = item.due {
-                let today = ZonedDateTime::now().date();
+                let today = crate::clock::today();
                 if due < today {
                     println!(
                         "  Due:      {}",
@@ -101,7 +101,7 @@ fn show_one(dir: &Path, id: &str) -> Result<()> {
                     .as_deref()
                     .and_then(|ts| DateTime::strptime("%Y-%m-%d %H:%M:%S", ts).ok())
                     .map_or(0, |start| {
-                        ZonedDateTime::now()
+                        crate::clock::now()
                             .datetime()
                             .duration_since(start)
                             .as_secs()

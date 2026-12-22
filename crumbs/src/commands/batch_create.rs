@@ -2,7 +2,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use console::Style;
-use jiff::{ZonedDateTime, civil::Date};
+use jiff::civil::Date;
 use serde::Deserialize;
 
 use slugify::slugify;
@@ -84,7 +84,7 @@ pub fn run(dir: &Path, items: Vec<BatchCreateItem>) -> Result<()> {
         }
     }
 
-    let today = ZonedDateTime::now().date();
+    let today = crate::clock::today();
     let prefix = store_config::load(dir).prefix;
     // Seed the ID collision set with items already in the store. We grow it
     // as we generate IDs so each new ID is unique within the batch too.

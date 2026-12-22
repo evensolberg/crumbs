@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use console::Style;
-use jiff::{ZonedDateTime, civil::Date};
+use jiff::civil::Date;
 
 use crate::{
     commands::row::{PhaseColumn, format_row},
@@ -152,7 +152,7 @@ pub fn run(dir: &Path, args: ListArgs) -> Result<()> {
 
     let sorted = sort_items(filtered, sort);
     let phase_col = PhaseColumn::new(sorted.iter().map(|(_, i)| i.phase.as_str()));
-    let today = ZonedDateTime::now().date();
+    let today = crate::clock::today();
     for (_, item) in &sorted {
         println!("{}", format_row(item, &phase_col.badge(&item.phase), today));
         if verbose && !item.description.is_empty() {

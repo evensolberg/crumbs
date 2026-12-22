@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use jiff::ZonedDateTime;
 
 use crate::{item::Status, store};
 
@@ -15,7 +14,7 @@ pub fn run(dir: &Path, source_id: &str, target_ids: &[String], remove: bool) -> 
     let (src_path, mut src_item) = store::find_by_id(dir, source_id)?
         .ok_or_else(|| anyhow::anyhow!("no item found with id: {source_id}"))?;
 
-    let today = ZonedDateTime::now().date();
+    let today = crate::clock::today();
     let mut linked = Vec::new();
 
     for target_id in target_ids {
@@ -69,7 +68,7 @@ pub fn run_set(dir: &Path, id: &str) -> Result<()> {
         bail!("{} is already blocked", item.id);
     }
     item.status = Status::Blocked;
-    item.updated = ZonedDateTime::now().date();
+    item.updated = crate::clock::today();
     store::rewrite_frontmatter(&path, &item)?;
     store::reindex(dir)?;
     println!("Blocked {}", item.id);

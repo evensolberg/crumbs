@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use jiff::{ZonedDateTime, civil::Date};
+use jiff::civil::Date;
 
 use crate::{
     item::{Item, ItemType, Status, is_fibonacci},
@@ -24,7 +24,7 @@ fn apply_status(item: &mut Item, new_status: &str) -> Result<Option<String>> {
         && !matches!(status, Status::Closed)
         && !item.closed_reason.is_empty()
     {
-        let timestamp = ZonedDateTime::now().date();
+        let timestamp = crate::clock::today();
         let note = format!(
             "[{timestamp}] Reopened (was closed: {})",
             item.closed_reason
@@ -179,7 +179,7 @@ fn apply_update(item: &mut Item, raw: &str, args: &UpdateArgs) -> Result<String>
     if let Some(r) = args.resolution.as_deref() {
         item.resolution = r.trim().to_string();
     }
-    item.updated = ZonedDateTime::now().date();
+    item.updated = crate::clock::today();
 
     let body = raw
         .strip_prefix("---\n")
@@ -194,7 +194,7 @@ fn apply_update(item: &mut Item, raw: &str, args: &UpdateArgs) -> Result<String>
     };
     let desc = match &args.message {
         Some(msg) if args.append => {
-            let timestamp = ZonedDateTime::now().date();
+            let timestamp = crate::clock::today();
             if existing_desc.is_empty() {
                 format!("[{timestamp}] {}", msg.trim())
             } else {

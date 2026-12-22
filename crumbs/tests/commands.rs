@@ -401,6 +401,36 @@ fn cli_due_accepts_single_digit_month_and_day() {
 }
 
 #[test]
+fn invalid_tz_falls_back_to_system_zone_not_utc() {
+    // chrono ignored an unresolvable TZ and used the system zone; jiff's
+    // default would use UTC. Timestamps must match a run with TZ unset.
+    let dir = tempdir().unwrap();
+    let d = dir.path().join(".crumbs");
+    commands::init::run(&d, Some("tz".to_string())).unwrap();
+    let start = |title: &str, tz: Option<&str>| -> String {
+        let id = create_task(&d, title);
+        let mut cmd = Command::cargo_bin("crumbs").unwrap();
+        cmd.args(["--dir", d.to_str().unwrap(), "start", &id]);
+        match tz {
+            Some(v) => cmd.env("TZ", v),
+            None => cmd.env_remove("TZ"),
+        };
+        cmd.assert().success();
+        let (path, _) = store::find_by_id(&d, &id).unwrap().unwrap();
+        let raw = std::fs::read_to_string(path).unwrap();
+        let ts = raw
+            .lines()
+            .find_map(|l| l.strip_prefix("[start] "))
+            .unwrap();
+        ts[..13].to_string() // YYYY-MM-DD HH
+    };
+    assert_eq!(
+        start("Bad TZ", Some("Nowhere/Invalid")),
+        start("No TZ", None)
+    );
+}
+
+#[test]
 fn close_without_active_timer_succeeds() {
     // cr-613: closing an item with no running timer must still succeed normally
     let dir = tempdir().unwrap();

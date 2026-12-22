@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use jiff::ZonedDateTime;
 
 use crate::{item::Status, store};
 
@@ -52,7 +51,7 @@ pub fn run(dir: &Path, id: &str, comment: Option<&str>) -> Result<()> {
         bail!("Already started at {ts}");
     }
 
-    let now = ZonedDateTime::now();
+    let now = crate::clock::now();
     let timestamp = now.strftime("%Y-%m-%d %H:%M:%S");
     let entry = match comment {
         Some(c) if !c.trim().is_empty() => {

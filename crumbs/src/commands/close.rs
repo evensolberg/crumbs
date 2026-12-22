@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use jiff::ZonedDateTime;
 
 use crate::{commands::start::active_start_ts, item::Status, store};
 
@@ -24,7 +23,7 @@ pub fn run(dir: &Path, id: &str, reason: Option<String>) -> Result<()> {
 
             item.status = Status::Closed;
             item.closed_reason = reason;
-            item.updated = ZonedDateTime::now().date();
+            item.updated = crate::clock::today();
             // Clear before rewrite_frontmatter to avoid cloning a potentially
             // large description string inside that function.
             item.description.clear();
@@ -106,7 +105,7 @@ pub fn run_bulk(
 
         item.status = Status::Closed;
         item.closed_reason.clone_from(&reason_str);
-        item.updated = ZonedDateTime::now().date();
+        item.updated = crate::clock::today();
         // Clear before rewrite_frontmatter to avoid cloning a potentially
         // large description string inside that function.
         item.description.clear();

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use jiff::{ZonedDateTime, civil::Date};
+use jiff::civil::Date;
 
 use crate::{item::Status, store};
 
@@ -20,7 +20,7 @@ pub fn run(dir: &Path, id: &str, reopen: bool, until: Option<Date>) -> Result<()
             bail!("{} is not deferred (status: {})", item.id, item.status);
         }
         item.status = Status::Open;
-        item.updated = ZonedDateTime::now().date();
+        item.updated = crate::clock::today();
         store::rewrite_frontmatter(&path, &item)?;
         store::reindex(dir)?;
         println!("Reopened {}", item.id);
@@ -32,7 +32,7 @@ pub fn run(dir: &Path, id: &str, reopen: bool, until: Option<Date>) -> Result<()
         if let Some(date) = until {
             item.due = Some(date);
         }
-        item.updated = ZonedDateTime::now().date();
+        item.updated = crate::clock::today();
         store::rewrite_frontmatter(&path, &item)?;
         store::reindex(dir)?;
         println!("Deferred {}", item.id);

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use console::Style;
-use jiff::{ZonedDateTime, civil::Date};
+use jiff::civil::Date;
 
 use crate::{
     id,
@@ -49,7 +49,7 @@ pub fn run(dir: &Path, args: CreateArgs) -> Result<()> {
     {
         anyhow::bail!("story_points must be a Fibonacci number (1, 2, 3, 5, 8, 13, 21); got {sp}");
     }
-    let today = ZonedDateTime::now().date();
+    let today = crate::clock::today();
     let prefix = store_config::load(dir).prefix;
     // Collect existing IDs so we can guarantee uniqueness.
     let existing_ids: std::collections::HashSet<String> = store::load_all(dir)
