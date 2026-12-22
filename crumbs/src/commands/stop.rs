@@ -79,7 +79,6 @@ fn run_impl(dir: &Path, id: &str, comment: Option<&str>, do_reindex: bool) -> Re
     };
 
     item.updated = now.date_naive();
-    item.description.clear(); // description lives in the body, not frontmatter
 
     let new_body = format!("\n# {}\n\n{}\n", item.title, desc);
     let frontmatter = store::to_frontmatter(&item)?;

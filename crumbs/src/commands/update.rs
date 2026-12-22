@@ -219,7 +219,6 @@ fn apply_update(item: &mut Item, raw: &str, args: &UpdateArgs) -> Result<String>
     } else {
         format!("\n# {}\n\n{}\n", item.title, desc)
     };
-    item.description.clear();
     let frontmatter = store::to_frontmatter(item)?;
     Ok(format!("---\n{frontmatter}---\n{new_body}"))
 }
