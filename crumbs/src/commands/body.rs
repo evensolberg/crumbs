@@ -19,8 +19,6 @@ use ratatui_widgets::paragraph::Paragraph;
 
 use crate::store;
 
-// serde_yaml_ng is a direct dep of the crumbs crate (see Cargo.toml)
-
 /// RAII guard that restores the terminal on drop.
 ///
 /// This ensures the terminal is always restored even if `run` returns early
@@ -252,8 +250,7 @@ fn write_lines(
     let new_body_section = build_body_section(&new_title, &new_body);
     item.title = new_title;
     item.updated = Local::now().date_naive();
-    item.description.clear();
-    let frontmatter = serde_yaml_ng::to_string(item)?;
+    let frontmatter = store::to_frontmatter(item)?;
     let new_content = format!("---\n{frontmatter}---\n{new_body_section}");
     store::atomic_write(path, &new_content)?;
     store::reindex(dir)?;

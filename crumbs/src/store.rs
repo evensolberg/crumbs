@@ -40,15 +40,47 @@ pub fn atomic_write(path: &Path, content: &str) -> Result<()> {
     Ok(())
 }
 
+/// Serialize `item` as the YAML frontmatter of an item file, without the
+/// `---` delimiters.
+///
+/// `description` is left out: it lives in the Markdown body.
+///
+/// # Errors
+///
+/// Returns an error if the item cannot be serialized.
+pub fn to_frontmatter(item: &Item) -> Result<String> {
+    let mut fm = item.clone();
+    fm.description.clear();
+    // yaml_12 stops dates being quoted as YAML 1.1 timestamps;
+    // no_lang_directive drops the `%YAML 1.2` line that yaml_12 adds; and
+    // without prefer_block_scalars long strings stay on one line instead of
+    // folding. Together they keep the format serde_yaml_ng wrote, so existing
+    // files do not churn, apart from '' becoming "" (no option for that).
+    let options = serde_saphyr::ser_options! {
+        yaml_12: true,
+        no_lang_directive: true,
+        prefer_block_scalars: false,
+    };
+    serde_saphyr::to_string_with_options(&fm, options).context("serialize frontmatter")
+}
+
+/// Options for reading crumbs YAML (item frontmatter and batch-create input).
+///
+/// `null_as_string` reads a key with no value (`phase:`, `tags:`) as empty,
+/// as serde_yaml_ng did. Without it serde-saphyr rejects the whole file, and
+/// a hand- or `sd`-edited item would silently drop out of every listing.
+#[must_use]
+pub fn yaml_read_options() -> serde_saphyr::Options {
+    serde_saphyr::options! { null_as_string: true }
+}
+
 /// Rewrite the YAML frontmatter of an existing item file, preserving the body verbatim.
 ///
 /// # Errors
 ///
 /// Returns an error if the item cannot be serialized or the file cannot be written.
 pub fn rewrite_frontmatter(path: &Path, item: &Item) -> Result<()> {
-    let mut fm = item.clone();
-    fm.description.clear();
-    let frontmatter = serde_yaml_ng::to_string(&fm)?;
+    let frontmatter = to_frontmatter(item)?;
     let raw = std::fs::read_to_string(path)?;
     let body = raw
         .strip_prefix("---\n")
@@ -77,11 +109,7 @@ fn fallback_path(dir: &Path, item: &Item) -> PathBuf {
 ///
 /// Returns an error if the item cannot be serialized or the file cannot be created.
 pub fn write_item(dir: &Path, item: &Item) -> Result<PathBuf> {
-    // description lives in the markdown body, not the frontmatter.
-    // Clear it before YAML serialization so it never leaks into the front matter.
-    let mut fm = item.clone();
-    fm.description = String::new();
-    let frontmatter = serde_yaml_ng::to_string(&fm).context("serialize frontmatter")?;
+    let frontmatter = to_frontmatter(item)?;
     let body = if item.description.is_empty() {
         format!("# {}\n", item.title)
     } else {
@@ -134,7 +162,8 @@ pub fn parse_item(raw: &str) -> Result<Item> {
         .strip_prefix("---\n")
         .and_then(|s| s.split_once("\n---\n"))
         .ok_or_else(|| anyhow!("missing frontmatter delimiters"))?;
-    let mut item: Item = serde_yaml_ng::from_str(fm).context("deserialize frontmatter")?;
+    let mut item: Item = serde_saphyr::from_str_with_options(fm, yaml_read_options())
+        .context("deserialize frontmatter")?;
     // The body must start with `# <title>` (possibly preceded by a blank line).
     // We verify the heading matches and extract everything after it as the
     // description, so hand-edits that remove the heading are detected early.
@@ -389,6 +418,80 @@ mod tests {
             phase: String::new(),
             resolution: String::new(),
         }
+    }
+
+    // --- to_frontmatter ---
+    //
+    // These pin the on-disk format. A crumb file that changes shape on every
+    // write churns git history, so dates stay plain, long strings stay on one
+    // line, and no YAML directive appears before the frontmatter.
+
+    #[test]
+    fn to_frontmatter_writes_plain_dates() {
+        let mut item = sample_item("cr-abc", "Dates");
+        item.due = NaiveDate::from_ymd_opt(2026, 4, 2);
+        let fm = to_frontmatter(&item).unwrap();
+        assert!(fm.contains("\ncreated: 2026-03-01\n"), "{fm}");
+        assert!(fm.contains("\ndue: 2026-04-02\n"), "{fm}");
+    }
+
+    #[test]
+    fn to_frontmatter_keeps_long_strings_on_one_line() {
+        let mut item = sample_item("cr-abc", "Long");
+        item.closed_reason = "word ".repeat(40).trim_end().to_string();
+        let fm = to_frontmatter(&item).unwrap();
+        assert!(
+            fm.contains(&format!("\nclosed_reason: {}\n", item.closed_reason)),
+            "{fm}"
+        );
+    }
+
+    #[test]
+    fn to_frontmatter_starts_with_the_first_field() {
+        let fm = to_frontmatter(&sample_item("cr-abc", "Start")).unwrap();
+        assert!(fm.starts_with("id: cr-abc\n"), "{fm}");
+        assert!(fm.ends_with('\n'), "{fm}");
+    }
+
+    #[test]
+    fn to_frontmatter_omits_description() {
+        let mut item = sample_item("cr-abc", "Body");
+        item.description = "lives in the body".to_string();
+        let fm = to_frontmatter(&item).unwrap();
+        assert!(!fm.contains("description"), "{fm}");
+    }
+
+    #[test]
+    fn to_frontmatter_round_trips_through_parse_item() {
+        let mut item = sample_item("cr-abc", "Title: with a colon");
+        item.phase = String::new();
+        item.closed_reason = "it's done: 'quoted' and \"double\"".to_string();
+        item.blocks = vec!["cr-def".to_string()];
+        let content = format!(
+            "---\n{}---\n\n# {}\n",
+            to_frontmatter(&item).unwrap(),
+            item.title
+        );
+        let parsed = parse_item(&content).unwrap();
+        assert_eq!(parsed.title, item.title);
+        assert_eq!(parsed.closed_reason, item.closed_reason);
+        assert_eq!(parsed.blocks, item.blocks);
+        assert_eq!(parsed.phase, "");
+    }
+
+    // Hand or bulk edits (`sd "phase: .*" "phase:"`) can leave a key with no
+    // value. serde_yaml_ng read those as empty, so the item must still parse.
+    #[test]
+    fn parse_item_reads_keys_without_values_as_empty() {
+        let raw = "---\nid: cr-abc\ntitle: x\nstatus: open\ntype: task\npriority: 2\n\
+                   tags:\nblocks:\ncreated: 2026-03-01\nupdated: 2026-03-01\n\
+                   closed_reason:\nphase:\ndue:\n---\n\n# x\n";
+        let item = parse_item(raw).unwrap();
+        assert!(item.tags.is_empty());
+        assert!(item.blocks.is_empty());
+        assert_eq!(item.closed_reason, "");
+        assert_eq!(item.phase, "");
+        assert_eq!(item.due, None);
     }
 
     // --- parse_item ---

@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.26.3] - 2026-12-22
+
+### Chore
+
+- Read and write frontmatter with serde-saphyr instead of serde_yaml_ng
+
+  serde_yaml_ng is built on unsafe-libyaml, which is unmaintained
+  (RUSTSEC-2024-0449). Existing crumbs read exactly as before, and the
+  written format is unchanged except for quote style: an empty or
+  quoted value such as `phase: ''` is written as `phase: ""` the next
+  time an item is saved. Both forms are valid YAML and read the same.
+
 ## [0.26.2] - 2026-12-21
 
 ### Security

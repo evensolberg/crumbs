@@ -2497,6 +2497,25 @@ fn export_markdown_cli_group_by_without_markdown_format_errors() {
 // ── batch create ─────────────────────────────────────────────────────────────
 
 #[test]
+fn batch_create_from_yaml_reads_keys_without_values_as_empty() {
+    // serde_yaml_ng accepted `phase:` / `tags:` with no value as empty;
+    // the YAML reader must keep doing so.
+    let dir = tempdir().unwrap();
+    let d = dir.path().join(".crumbs");
+    commands::init::run(&d, Some("bc".to_string())).unwrap();
+
+    let yaml = b"- title: Bare keys\n  tags:\n  phase:\n  due:\n";
+    commands::batch_create::run_from_slice(&d, yaml, "yaml").unwrap();
+
+    let stored = store::load_all(&d).unwrap();
+    assert_eq!(stored.len(), 1);
+    let item = &stored[0].1;
+    assert!(item.tags.is_empty());
+    assert_eq!(item.phase, "");
+    assert_eq!(item.due, None);
+}
+
+#[test]
 fn batch_create_from_json_creates_all_items() {
     let dir = tempdir().unwrap();
     let d = dir.path().join(".crumbs");
