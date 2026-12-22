@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.
   chrono is unmaintained (RUSTSEC-2026-0543). Dates are read and
   written exactly as before, including the lenient input chrono
   allowed (`--due 2026-4-2`), and the `[start]`/`[stop]` time log is
-  unchanged.
+  unchanged. Dates with negative years are no longer accepted.
 
 ## [0.26.3] - 2026-12-22
 
