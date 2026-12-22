@@ -3,6 +3,10 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # A cache saved on main can be restored by every PR; one saved by a
+  # PR run is visible only to that PR. Running on main keeps new PRs warm.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -25,19 +29,16 @@ jobs:
       - name: Cache cargo registry and build artifacts
         uses: Swatinem/rust-cache@v2
 
+      # crumbs-gui needs the webkit/GTK headers to build.
+      - name: Install Linux dependencies (for crumbs-gui)
+        uses: ./.github/actions/install-gui-linux-deps
+
       - name: Lint (clippy)
-        run: cargo clippy -p crumbs --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Run tests
-        run: cargo nextest run -p crumbs
+        run: cargo nextest run --workspace
 
       - name: Run GUI unit tests
         working-directory: crumbs-gui
         run: node --test
-
-      - name: Install Linux dependencies (for crumbs-gui)
-        uses: ./.github/actions/install-gui-linux-deps
-
-      # Building the tests also verifies the whole backend compiles.
-      - name: Run GUI backend tests
-        run: cargo nextest run -p crumbs-gui
