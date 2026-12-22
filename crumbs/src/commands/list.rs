@@ -116,8 +116,9 @@ pub struct ListArgs {
 
 /// # Errors
 ///
-/// Returns an error if the status filter value is not a recognised [`Status`]
-/// variant, or if the store directory cannot be read.
+/// Returns an error if the status filter value is not a recognised
+/// [`Status`](crate::item::Status) variant, or if the store directory cannot
+/// be read.
 pub fn run(dir: &Path, args: ListArgs) -> Result<()> {
     let ListArgs {
         status_filter,
