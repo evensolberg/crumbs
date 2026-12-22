@@ -220,7 +220,7 @@ fn apply_update(item: &mut Item, raw: &str, args: &UpdateArgs) -> Result<String>
         format!("\n# {}\n\n{}\n", item.title, desc)
     };
     item.description.clear();
-    let frontmatter = serde_yaml_ng::to_string(item)?;
+    let frontmatter = store::to_frontmatter(item)?;
     Ok(format!("---\n{frontmatter}---\n{new_body}"))
 }
 

@@ -140,7 +140,7 @@ pub fn run(dir: &Path, items: Vec<BatchCreateItem>) -> Result<()> {
 pub fn run_from_slice(dir: &Path, bytes: &[u8], format: &str) -> Result<()> {
     let items: Vec<BatchCreateItem> = match format {
         "json" => serde_json::from_slice(bytes)?,
-        "yaml" => serde_yaml_ng::from_slice(bytes)?,
+        "yaml" => serde_saphyr::from_slice(bytes)?,
         other => anyhow::bail!("unsupported batch-create format: {other} (expected json or yaml)"),
     };
     run(dir, items)

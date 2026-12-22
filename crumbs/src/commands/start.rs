@@ -72,7 +72,7 @@ pub fn run(dir: &Path, id: &str, comment: Option<&str>) -> Result<()> {
     item.description.clear(); // description lives in the body, not frontmatter
 
     let new_body = format!("\n# {}\n\n{}\n", item.title, desc);
-    let frontmatter = serde_yaml_ng::to_string(&item)?;
+    let frontmatter = store::to_frontmatter(&item)?;
     let new_content = format!("---\n{frontmatter}---\n{new_body}");
     store::atomic_write(&path, &new_content)?;
     store::reindex(dir)?;
